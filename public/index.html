@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#080612"><title>KAST AI</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 8% 100%,#182d75 0,transparent 48%),#080710;color:#f5f2ff;font-family:Arial,"Segoe UI",sans-serif;min-height:100vh}
+header{height:72px;display:flex;align-items:center;justify-content:space-between;padding:0 22px}
+.brand{display:flex;align-items:center;gap:10px;font-size:21px;font-weight:800;letter-spacing:1px}
+.brand img{width:42px;height:42px;object-fit:cover;object-position:center;border-radius:50%;border:1px solid #8e70d8}
+button,textarea{font:inherit}button{cursor:pointer}
+#menu{border:0;background:none;color:#eee;font-size:27px}
+main{max-width:850px;margin:auto;min-height:calc(100vh - 72px);padding:8vh 20px 190px;display:flex;flex-direction:column;align-items:center}
+.welcome{text-align:center;margin:auto 0 28px}.spark{font-size:46px;color:#a98aff}.welcome h1{font-size:clamp(29px,6vw,43px);font-weight:500;margin:18px 0}
+#messages{width:100%;display:flex;flex-direction:column;gap:14px;margin-bottom:25px}
+.msg{max-width:92%;padding:14px 17px;border-radius:19px;line-height:1.8;white-space:pre-wrap;overflow-wrap:anywhere;font-size:14px}
+.user{align-self:flex-start;background:#263d92}.assistant{align-self:flex-end;background:#1c1a29;border:1px solid #353047}
+.composer-wrap{position:fixed;bottom:18px;left:0;right:0;padding:0 18px 10px;display:flex;flex-direction:column;align-items:center;gap:12px}
+.modes{display:flex;gap:8px}.mode{border:1px solid transparent;background:none;color:#ddd;padding:9px 17px;border-radius:25px}.mode.active{background:#202023;border-color:#424248}
+.composer{width:min(690px,100%);background:#1d1d20;border:1px solid #393641;border-radius:38px;display:flex;align-items:center;gap:10px;padding:10px 14px}
+textarea{flex:1;resize:none;max-height:130px;min-width:0;background:none;border:0;outline:0;color:white;padding:10px;font-size:16px}
+textarea::placeholder{color:#999}.send{border:0;border-radius:28px;background:#2946a5;padding:12px 16px;color:white}.send:disabled{opacity:.5}
+.note{font-size:10px;color:#9994aa;text-align:center}
+@media(min-width:700px){main{padding-top:10vh}.composer-wrap{bottom:25px}}
+</style></head>
+<body>
+<header><div class="brand"><img src="/kast-logo.jpg" alt="KAST AI"><span>KAST AI</span></div><button id="menu" aria-label="القائمة">☰</button></header>
+<main><section class="welcome" id="welcome"><div class="spark">✦</div><h1>مرحباً، أنا KAST AI</h1></section><section id="messages" aria-live="polite"></section></main>
+<div class="composer-wrap"><div class="modes"><button class="mode active">محادثة</button><button class="mode" id="taskMode">مهمة</button></div>
+<div class="composer"><textarea id="prompt" rows="1" placeholder="اسأل KAST AI ..."></textarea><button class="send" id="send" disabled>إرسال ↑</button></div>
+<div class="note">KAST AI — مساعدك في البرمجة وصناعة المشاريع</div></div>
+<script>
+const input=document.querySelector('#prompt'),send=document.querySelector('#send'),messagesEl=document.querySelector('#messages'),welcome=document.querySelector('#welcome');
+const history=[];
+function addMessage(role,text){const div=document.createElement('div');div.className='msg '+(role==='user'?'user':'assistant');div.textContent=text;messagesEl.appendChild(div);div.scrollIntoView({behavior:'smooth',block:'end'});return div}
+input.addEventListener('input',()=>{send.disabled=!input.value.trim();input.style.height='auto';input.style.height=Math.min(input.scrollHeight,130)+'px'});
+input.addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();submit()}});
+send.addEventListener('click',submit);
+async function submit(){
+ const text=input.value.trim();if(!text||send.disabled)return;
+ welcome.style.display='none';addMessage('user',text);history.push({role:'user',content:text});
+ input.value='';input.style.height='auto';send.disabled=true;
+ const pending=addMessage('assistant','KAST AI يفكر...');
+ try{
+  const response=await fetch('/api/chat',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({messages:history.slice(-12)})});
+  const data=await response.json();if(!response.ok)throw new Error(data.error||'تعذر إكمال الطلب');
+  pending.textContent=data.reply;history.push({role:'assistant',content:data.reply});
+ }catch(err){pending.textContent='تعذر إكمال الطلب: '+err.message;}
+ finally{send.disabled=!input.value.trim();input.focus();}
+}
+document.querySelector('#taskMode').addEventListener('click',()=>{input.placeholder='صف المهمة البرمجية التي تريد تنفيذها...';input.focus()});
+document.querySelector('#menu').addEventListener('click',()=>{alert('أدوات KAST AI ستُضاف إلى قائمة الأدوات في الخطوة التالية.');});
+</script></body></html>
